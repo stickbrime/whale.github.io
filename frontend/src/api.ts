@@ -19,8 +19,33 @@ import type {
 } from './types'
 
 const API = '/api/v1'
+const CACHE_PREFIX = 'whale-api:'
+
+function clearApiCache() {
+  try {
+    Object.keys(localStorage)
+      .filter(key => key.startsWith(CACHE_PREFIX))
+      .forEach(key => localStorage.removeItem(key))
+  } catch { /* storage unavailable */ }
+}
+
+function cachedRequest<T>(path: string, ttlMs: number): Promise<T> {
+  const key = CACHE_PREFIX + path
+  try {
+    const raw = localStorage.getItem(key)
+    if (raw) {
+      const entry = JSON.parse(raw) as { t: number; v: T }
+      if (Date.now() - entry.t < ttlMs) return Promise.resolve(entry.v)
+    }
+  } catch { /* ignore broken cache */ }
+  return request<T>(path).then(value => {
+    try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), v: value })) } catch { /* quota */ }
+    return value
+  })
+}
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
+  if (options?.method && options.method !== 'GET') clearApiCache()
   const response = await fetch(`${API}${path}`, {
     ...options,
     credentials: 'include',
@@ -52,8 +77,8 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 
 export const api = {
   // Include zero-stock products so the storefront can render an explicit sold-out state.
-  products: () => request<Product[]>('/products?limit=100'),
-  categories: () => request<Category[]>('/categories'),
+  products: () => cachedRequest<Product[]>('/products?limit=100', 60_000),
+  categories: () => cachedRequest<Category[]>('/categories', 300_000),
   customers: () => request<Customer[]>('/customers?limit=100'),
   customer: (id: number) => request<Customer>(`/customers/${id}`),
   customerOrders: (id: number) => request<Order[]>(`/customers/${id}/orders`),
@@ -177,7 +202,7 @@ export const api = {
     }),
 
   // Coupons: list the active catalogue and claim one (increments server-side counter).
-  coupons: () => request<Coupon[]>('/coupons'),
+  coupons: () => cachedRequest<Coupon[]>('/coupons', 60_000),
   couponsAll: () => request<Coupon[]>('/coupons?active_only=false'),
   createCoupon: (body: { code: string; title: string; description?: string | null; discount_percent: number; is_active?: boolean; valid_from?: string | null; valid_until?: string | null; max_claims?: number | null; sort_order?: number }) =>
     request<Coupon>('/coupons', { method: 'POST', body: JSON.stringify(body) }),
