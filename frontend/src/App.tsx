@@ -1503,6 +1503,8 @@ function PaymentPage({ t }: { t: any }) {
   const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState('')
   const [minutesLeft, setMinutesLeft] = useState(15)
+  const [qrUrl, setQrUrl] = useState<string | null>(null)
+  const [qrError, setQrError] = useState('')
 
   // Fetch the order and keep polling until the backend reports it paid.
   useEffect(() => {
@@ -1528,6 +1530,23 @@ function PaymentPage({ t }: { t: any }) {
     }, 1500)
     return () => { alive = false; window.clearInterval(id) }
   }, [orderId, t.apiOffline])
+
+  // Ask the backend for a real WeChat QR code (native pay) once per page load.
+  useEffect(() => {
+    if (!orderId || method !== 'wechat') return
+    let alive = true
+    api.createWechatPayment(orderId)
+      .then(intent => {
+        if (!alive) return
+        if (intent.paid) { setPaid(true); return }
+        if (intent.qr_url) setQrUrl(intent.qr_url)
+        else setQrError(t.apiOffline)
+      })
+      .catch(err => {
+        if (alive) setQrError(err instanceof Error ? err.message : t.apiOffline)
+      })
+    return () => { alive = false }
+  }, [orderId, method, t.apiOffline])
 
   // Countdown the held order window.
   useEffect(() => {
@@ -1579,18 +1598,21 @@ function PaymentPage({ t }: { t: any }) {
             <div className="payment-page-row"><span>{t.paymentPageExpiresIn}</span><strong>{minutesLeft} {t.paymentPageMinutes}</strong></div>
           </div>
           <div className="payment-qr">
-            <div className="qr-box"><img src={PAYMENT_QR[method]} alt={method === 'wechat' ? t.payWithWechat : t.payWithAlipay} /></div>
+            <div className="qr-box"><img src={qrUrl ?? PAYMENT_QR[method]} alt={method === 'wechat' ? t.payWithWechat : t.payWithAlipay} /></div>
             <p className="qr-method-name">{method === 'wechat' ? t.payWithWechat : t.payWithAlipay}</p>
             <p>{t.qrCodeTip}</p>
+            {qrError && <div className="inline-error">{qrError}</div>}
           </div>
           <div className="payment-monitor">
             <LoaderCircle className="spin pulse" size={14} />
             <span>{t.paymentPageMonitoring}</span>
           </div>
           <div className="payment-page-actions">
-            <button className="button button-dark full" disabled={confirming} onClick={confirmPaid}>
-              {confirming ? <><LoaderCircle className="spin" size={15} />{t.paymentPageConfirming}</> : <><Check size={16} />{t.paymentPageConfirm}</>}
-            </button>
+            {method !== 'wechat' && (
+              <button className="button button-dark full" disabled={confirming} onClick={confirmPaid}>
+                {confirming ? <><LoaderCircle className="spin" size={15} />{t.paymentPageConfirming}</> : <><Check size={16} />{t.paymentPageConfirm}</>}
+              </button>
+            )}
             <button type="button" className="text-button" onClick={() => navigate('/')}><ArrowLeft size={14} />{t.paymentPageBack}</button>
           </div>
           {error && <div className="inline-error">{error}</div>}

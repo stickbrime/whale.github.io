@@ -16,6 +16,7 @@ from app.api import (
     customers,
     employees,
     orders,
+    payments,
     products,
     staff,
     stats,
@@ -61,6 +62,7 @@ app.include_router(employees.router, prefix="/api/v1")
 app.include_router(categories.router, prefix="/api/v1")
 app.include_router(products.router, prefix="/api/v1")
 app.include_router(orders.router, prefix="/api/v1")
+app.include_router(payments.router, prefix="/api/v1")
 app.include_router(auth.router, prefix="/api/v1")
 app.include_router(coupons.router, prefix="/api/v1")
 app.include_router(stats.router, prefix="/api/v1")

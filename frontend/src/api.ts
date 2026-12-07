@@ -180,6 +180,13 @@ export const api = {
   // Fetch a single order (used by the payment page to poll payment status).
   getOrder: (id: number) => request<Order>(`/orders/${id}`),
 
+  // Create (or refresh) the WeChat native QR code for a pending order.
+  createWechatPayment: (orderId: number) =>
+    request<{ order_id: number; paid: boolean; qr_url: string | null; out_trade_no?: string }>(
+      `/payments/wechat/orders/${orderId}`,
+      { method: 'POST' }
+    ),
+
   // Market analytics — read-only storefront sales intel.
   marketOverview: (range = '7d') => request<MarketOverview>(`/stats/overview?range=${range}`),
   productMarketDetail: (id: number, recent = 20) =>

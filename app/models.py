@@ -172,6 +172,9 @@ class Order(Base):
     )
     pickup_code: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)
     pickup_time: Mapped[Optional[time]] = mapped_column(Time, nullable=True)
+    # WeChat Pay identifiers: our out_trade_no and the gateway's transaction id.
+    payment_out_trade_no: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    payment_trade_no: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
     customer_id: Mapped[int] = mapped_column(
         ForeignKey("customers.customer_id", ondelete="RESTRICT"), nullable=False, index=True
     )

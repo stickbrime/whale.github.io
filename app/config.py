@@ -49,6 +49,15 @@ class Settings:
     wechat_app_id: str = os.getenv("WECHAT_APP_ID", "")
     wechat_app_secret: str = os.getenv("WECHAT_APP_SECRET", "")
 
+    # YunGouOS WeChat Pay (native / QR code).
+    yungouos_wx_mch_id: str = os.getenv("YUNGOUOS_WX_MCH_ID", "")
+    yungouos_wx_key: str = os.getenv("YUNGOUOS_WX_KEY", "")
+    yungouos_notify_url: str = os.getenv("YUNGOUOS_NOTIFY_URL", "")
+    yungouos_native_pay_url: str = os.getenv(
+        "YUNGOUOS_NATIVE_PAY_URL",
+        "https://api.pay.yungouos.com/api/pay/wxpay/nativePay",
+    )
+
     @property
     def cors_origins(self) -> List[str]:
         return [origin.strip() for origin in self.cors_origins_raw.split(",") if origin.strip()]
@@ -64,6 +73,10 @@ class Settings:
     @property
     def wechat_configured(self) -> bool:
         return bool(self.wechat_app_id and self.wechat_app_secret)
+
+    @property
+    def yungouos_configured(self) -> bool:
+        return bool(self.yungouos_wx_mch_id and self.yungouos_wx_key)
 
 
 settings = Settings()

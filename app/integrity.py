@@ -168,6 +168,8 @@ _ORDER_COLUMN_ADDITIONS = {
     "payment_method": "VARCHAR(20) NOT NULL DEFAULT 'wechat'",
     "pickup_code": "VARCHAR(10) NULL",
     "fulfillment_status": "VARCHAR(20) NOT NULL DEFAULT 'waiting'",
+    "payment_out_trade_no": "VARCHAR(64) NULL",
+    "payment_trade_no": "VARCHAR(64) NULL",
 }
 
 _ORDERS_TABLE_DDL = """
@@ -180,6 +182,8 @@ _ORDERS_TABLE_DDL = """
         fulfillment_status VARCHAR(20) NOT NULL DEFAULT 'waiting',
         pickup_code VARCHAR(10),
         pickup_time TIME,
+        payment_out_trade_no VARCHAR(64),
+        payment_trade_no VARCHAR(64),
         customer_id INTEGER NOT NULL,
         employee_id INTEGER,
         CONSTRAINT ck_order_total_nonnegative CHECK (total_amount >= 0),
@@ -229,12 +233,13 @@ def _ensure_orders_table(engine: Engine) -> None:
             """
             INSERT INTO orders__new (
                 order_id, order_date, total_amount, payment_method, payment_status,
-                fulfillment_status, pickup_code, pickup_time, customer_id, employee_id
+                fulfillment_status, pickup_code, pickup_time, payment_out_trade_no,
+                payment_trade_no, customer_id, employee_id
             )
             SELECT
                 order_id, order_date, total_amount, payment_method, payment_status,
                 COALESCE(fulfillment_status, 'waiting'), pickup_code, pickup_time,
-                customer_id, employee_id
+                payment_out_trade_no, payment_trade_no, customer_id, employee_id
             FROM orders
             """
         )
