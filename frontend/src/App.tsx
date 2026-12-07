@@ -1383,10 +1383,10 @@ function PaymentModal({ open, onClose, onSuccess, amount, t }: { open: boolean; 
           <button type="button" className={method === 'cash' ? 'payment-method selected' : 'payment-method'} onClick={() => setMethod('cash')}>
             <Banknote size={20} /><span><strong>{t.payWithCash ?? 'Cash'}</strong><small>{t.payWithCashSub ?? 'Take the cash'}</small></span>
           </button>
-          <button type="button" className={method === 'wechat' ? 'payment-method selected' : 'payment-method'} onClick={() => setMethod('wechat')}>
+          <button type="button" className={method === 'wechat' ? 'payment-method selected' : 'payment-method'} onClick={() => { setMethod('wechat'); onSuccess('wechat') }}>
             <span className="pay-badge wechat">微</span><span><strong>{t.payWithWechat}</strong><small>{t.payWithWechatSub}</small></span>
           </button>
-          <button type="button" className={method === 'alipay' ? 'payment-method selected' : 'payment-method'} onClick={() => setMethod('alipay')}>
+          <button type="button" className={method === 'alipay' ? 'payment-method selected' : 'payment-method'} onClick={() => { setMethod('alipay'); onSuccess('alipay') }}>
             <span className="pay-badge alipay">支</span><span><strong>{t.payWithAlipay}</strong><small>{t.payWithAlipaySub}</small></span>
           </button>
         </div>
@@ -1400,14 +1400,7 @@ function PaymentModal({ open, onClose, onSuccess, amount, t }: { open: boolean; 
           <button type="button" className="text-button" onClick={() => onClose()}><ArrowLeft size={14} />{t.backToMenu}</button>
         </div>}
 
-        {method !== 'cash' && <div className="payment-redirect-cta">
-          <div className="payment-redirect-icon"><QrCode size={40} /></div>
-          <p>{t.paymentPageSub}</p>
-          <button className="button button-dark full pay-submit" onClick={() => onSuccess(TO_BACKEND_METHOD[method])}>
-            <QrCode size={16} />{t.payNow}
-          </button>
-          <button type="button" className="text-button" onClick={() => onClose()}><ArrowLeft size={14} />{t.backToMenu}</button>
-        </div>}
+
       </>}
 
       {state === 'paying' && <div className="payment-status"><LoaderCircle className="spin" size={48} /><p>{t.payProcessing}</p></div>}
