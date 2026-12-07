@@ -30,7 +30,19 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     let message = `Request failed (${response.status})`
     try {
       const body = await response.json()
-      message = typeof body.detail === 'string' ? body.detail : message
+      if (typeof body.detail === 'string') {
+        message = body.detail
+      } else if (Array.isArray(body.detail)) {
+        // FastAPI validation errors: show which field failed and why.
+        message = body.detail
+          .map((item: { loc?: Array<string | number>; msg?: string }) => {
+            const field = Array.isArray(item.loc)
+              ? item.loc.filter(part => part !== 'body').join('.')
+              : ''
+            return field ? `${field}: ${item.msg ?? 'invalid'}` : item.msg ?? 'invalid'
+          })
+          .join('；')
+      }
     } catch { /* response had no JSON body */ }
     throw new Error(message)
   }
