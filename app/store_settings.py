@@ -5,7 +5,7 @@ change opening hours, cup quotas and balance limits from the dashboard
 without a redeploy. Defaults mirror the original Whale platform.
 """
 
-from datetime import date, datetime, time
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Dict, Optional
 
@@ -109,11 +109,6 @@ def save_settings(
     return load_settings(db)
 
 
-def _parse_time(value: str) -> time:
-    hour, minute = value.split(":")
-    return time(int(hour), int(minute))
-
-
 def evaluate_store_status(db: Session, now: Optional[datetime] = None) -> schemas.StoreStatus:
     """Decide whether new orders are accepted right now."""
     settings = load_settings(db)
@@ -124,12 +119,6 @@ def evaluate_store_status(db: Session, now: Optional[datetime] = None) -> schema
         reason = "closed_manually"
     elif settings.weekdays_only and now.weekday() >= 5:
         reason = "closed_weekend"
-    else:
-        current = now.time()
-        if current < _parse_time(settings.open_time):
-            reason = "before_opening"
-        elif current > _parse_time(settings.close_time):
-            reason = "after_closing"
 
     return schemas.StoreStatus(
         open=reason is None,
