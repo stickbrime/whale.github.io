@@ -64,6 +64,11 @@ export const api = {
     request<{ message: string }>('/auth/staff/login', { method: 'POST', body: JSON.stringify(data) }),
   phoneLogin: (data: { phone: string; first_name?: string; last_name?: string }) =>
     request<{ message: string }>('/auth/login/phone', { method: 'POST', body: JSON.stringify(data) }),
+  passwordLogin: (email: string, password: string) =>
+    request<{ message: string }>('/auth/login/password', {
+      method: 'POST',
+      body: JSON.stringify({ email, password })
+    }),
   studentLogin: (data: { seiue_id: number; name: string; phone?: string }) =>
     request<{ message: string }>('/auth/login/student', { method: 'POST', body: JSON.stringify(data) }),
   authProviders: () => request<AuthProviders>('/auth/providers'),

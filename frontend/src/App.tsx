@@ -492,7 +492,7 @@ function CheckoutPage({ t, cart, clearCart, customerId, setCustomerId, auth, cla
   const [customers, setCustomers] = useState<Customer[]>([])
   const [mode, setMode] = useState<'existing' | 'new'>(auth?.authenticated ? 'existing' : 'new')
   const [selectedCustomer, setSelectedCustomer] = useState<number | null>(auth?.customer?.customer_id ?? customerId)
-  const [form, setForm] = useState({ first_name: '', last_name: '', email: '', phone: '' })
+  const [form, setForm] = useState({ email: '', password: '' })
   const [pickup, setPickup] = useState('10:30')
   const [payment, setPayment] = useState<'paid' | 'pending'>('paid')
   const [paymentMethod, setPaymentMethod] = useState<BackendPayMethod>('cash')
@@ -523,7 +523,14 @@ function CheckoutPage({ t, cart, clearCart, customerId, setCustomerId, auth, cla
 
   const createCustomerIfNeeded = async () => {
     let id = selectedCustomer
-    if (mode === 'new') id = (await api.createCustomer(form)).customer_id
+    if (!id) {
+      if (form.password.length < 6) throw new Error(t.staffPasswordTooShort)
+      await api.passwordLogin(form.email, form.password)
+      const status = await api.authStatus()
+      id = status.customer?.customer_id ?? null
+      if (!id) throw new Error(t.apiOffline)
+      setSelectedCustomer(id)
+    }
     if (!id) throw new Error('Please choose an account')
     setCustomerId(id)
     return id
@@ -629,7 +636,7 @@ function CheckoutPage({ t, cart, clearCart, customerId, setCustomerId, auth, cla
       <div className="checkout-main">
         <section className="form-card"><div className="numbered-title"><span>01</span><div><h2>{t.identity}</h2><p>{t.existing} / {t.newCustomer}</p></div></div>
           {auth?.authenticated ? <div className="signed-checkout-note"><ShieldCheck />{t.useAccount}</div> : <div className="segmented"><button type="button" className="active">{t.newCustomer}</button></div>}
-          {mode === 'existing' ? <div className="customer-select-list">{customers.map(customer => <label className={selectedCustomer === customer.customer_id ? 'customer-option selected' : 'customer-option'} key={customer.customer_id}><input type="radio" name="customer" checked={selectedCustomer === customer.customer_id} onChange={() => setSelectedCustomer(customer.customer_id)} /><span className="avatar">{customer.first_name[0]}{customer.last_name[0]}</span><span><strong>{customer.first_name} {customer.last_name}</strong><small>{customer.email}</small></span><Check size={17} /></label>)}{customers.length === 0 && <p className="muted">{t.noAccount}</p>}</div> : <div className="form-grid"><Field label={t.firstName} value={form.first_name} onChange={value => setForm({ ...form, first_name: value })} required /><Field label={t.lastName} value={form.last_name} onChange={value => setForm({ ...form, last_name: value })} required /><Field label={t.email} value={form.email} onChange={value => setForm({ ...form, email: value })} type="email" required /><Field label={t.phone} value={form.phone} onChange={value => setForm({ ...form, phone: value })} type="tel" required /></div>}
+          {mode === 'existing' ? <div className="customer-select-list">{customers.map(customer => <label className={selectedCustomer === customer.customer_id ? 'customer-option selected' : 'customer-option'} key={customer.customer_id}><input type="radio" name="customer" checked={selectedCustomer === customer.customer_id} onChange={() => setSelectedCustomer(customer.customer_id)} /><span className="avatar">{customer.first_name[0]}{customer.last_name[0]}</span><span><strong>{customer.first_name} {customer.last_name}</strong><small>{customer.email}</small></span><Check size={17} /></label>)}{customers.length === 0 && <p className="muted">{t.noAccount}</p>}</div> : <div className="form-grid"><Field label={t.email} value={form.email} onChange={value => setForm({ ...form, email: value })} type="email" required /><Field label={t.staffLoginPassword} value={form.password} onChange={value => setForm({ ...form, password: value })} type="password" required /></div>}
         </section>
         <section className="form-card"><div className="numbered-title"><span>02</span><div><h2>{t.pickup}</h2><p>{t.collectionTime}</p></div></div><label className="time-field"><Clock3 /><input type="time" value={pickup} onChange={e => setPickup(e.target.value)} required /></label></section>
         <section className="form-card"><div className="numbered-title"><span>03</span><div><h2>{t.payment}</h2><p>{t.checkoutSub}</p></div></div>

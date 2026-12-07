@@ -297,6 +297,13 @@ class StaffLoginRequest(BaseModel):
     password: str = Field(min_length=1, max_length=200)
 
 
+class PasswordLoginRequest(BaseModel):
+    """Customer sign-in / sign-up with just an email and password."""
+
+    email: EmailStr
+    password: str = Field(min_length=6, max_length=200)
+
+
 class StaffPasswordRequest(BaseModel):
     password: str = Field(min_length=6, max_length=200)
 

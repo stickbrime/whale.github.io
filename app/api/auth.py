@@ -179,6 +179,59 @@ def staff_login(
     )
 
 
+@router.post("/login/password", response_model=schemas.Message)
+def password_login(
+    payload: schemas.PasswordLoginRequest,
+    response: Response,
+    db: Session = Depends(get_db),
+):
+    """Sign in with email + password, creating the account on first use.
+
+    Accounts that already hold a password must supply the matching one; legacy
+    passwordless accounts adopt the password provided on their first sign-in.
+    Staff accounts are rejected here and must use the staff endpoint.
+    """
+    email = str(payload.email)
+    customer = db.scalar(
+        select(models.Customer).where(models.Customer.email == email)
+    )
+
+    if customer is None:
+        local_part = email.split("@", 1)[0][:100] or "Customer"
+        customer = models.Customer(
+            first_name=local_part,
+            last_name="Customer",
+            email=email,
+            phone=f"auto-{secrets.token_hex(6)}",
+            auth_provider="email",
+            password_hash=hash_password(payload.password),
+        )
+        db.add(customer)
+        db.commit()
+        db.refresh(customer)
+    else:
+        if is_staff_account(customer):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Staff accounts must sign in with a password on the staff page",
+            )
+        if customer.password_hash:
+            if not verify_password(payload.password, customer.password_hash):
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Email or password is incorrect",
+                )
+        else:
+            customer.password_hash = hash_password(payload.password)
+            db.commit()
+
+    _ensure_login_allowed(customer)
+    _set_customer_cookie(response, customer.customer_id)
+    return schemas.Message(
+        message=f"Logged in as {customer.first_name} {customer.last_name}".strip()
+    )
+
+
 @router.post("/login/phone", response_model=schemas.Message)
 def phone_login(
     payload: schemas.PhoneLoginRequest,
