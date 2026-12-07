@@ -149,6 +149,16 @@ def claim_coupon(coupon_id: int, db: Session = Depends(get_db)):
     )
 
 
+@router.post("/{coupon_id}/unclaim", status_code=status.HTTP_204_NO_CONTENT)
+def unclaim_coupon(coupon_id: int, db: Session = Depends(get_db)) -> Response:
+    """Release a claim when the visitor removes the coupon from the storefront."""
+    coupon = get_or_404(db, models.Coupon, coupon_id, "Coupon")
+    if (coupon.claimed_count or 0) > 0:
+        coupon.claimed_count -= 1
+        db.commit()
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
 @router.delete("/{coupon_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_coupon(
     coupon_id: int,

@@ -131,9 +131,13 @@ function App() {
   useEffect(() => { void refreshStore() }, [refreshStore])
 
   // Fetch the active coupon catalogue from the database whenever the popup opens.
+  // Keep expired / sold-out coupons in the list so they can be shown greyed out.
   const refreshCoupons = useCallback(() => {
     setCouponsLoading(true)
-    api.coupons().then(setCouponCatalog).catch(() => setCouponCatalog([])).finally(() => setCouponsLoading(false))
+    api.couponsAll()
+      .then(list => setCouponCatalog(list.filter(coupon => coupon.is_active)))
+      .catch(() => setCouponCatalog([]))
+      .finally(() => setCouponsLoading(false))
   }, [])
   useEffect(() => { if (couponPopupOpen) refreshCoupons() }, [couponPopupOpen, refreshCoupons])
 
@@ -214,7 +218,11 @@ function App() {
   }
 
   const removeCoupon = () => {
+    const removed = claimedCoupon
     setClaimedCoupon(null)
+    if (removed) {
+      api.unclaimCoupon(removed.coupon_id).catch(() => {}).finally(refreshCoupons)
+    }
     setToast(t.couponBannerRemove)
     window.setTimeout(() => setToast(''), 1800)
   }
@@ -1448,8 +1456,15 @@ function CouponPopup({ open, t, coupons, loading, claimingId, claimedCoupon, onC
             const isClaimed = claimedCoupon?.coupon_id === coupon.coupon_id
             const isClaiming = claimingId === coupon.coupon_id
             const soldOut = coupon.remaining_claims !== null && coupon.remaining_claims <= 0 && !isClaimed
+            const now = Date.now()
+            const startsAt = coupon.valid_from ? new Date(`${coupon.valid_from}T00:00:00`).getTime() : null
+            const endsAt = coupon.valid_until ? new Date(`${coupon.valid_until}T23:59:59`).getTime() : null
+            const notStarted = startsAt !== null && now < startsAt
+            const expired = endsAt !== null && now > endsAt
+            const unavailable = notStarted || expired
+            const disabled = isClaiming || soldOut || unavailable
             return (
-              <article key={coupon.coupon_id} className={isClaimed ? 'coupon-item is-claimed' : soldOut ? 'coupon-item is-sold-out' : 'coupon-item'}>
+              <article key={coupon.coupon_id} className={isClaimed ? 'coupon-item is-claimed' : soldOut || unavailable ? 'coupon-item is-sold-out' : 'coupon-item'}>
                 <div className="coupon-item-notch left" /><div className="coupon-item-notch right" />
                 <div className="coupon-item-head">
                   <span className="coupon-item-code">{coupon.code}</span>
@@ -1458,6 +1473,11 @@ function CouponPopup({ open, t, coupons, loading, claimingId, claimedCoupon, onC
                 <div className="coupon-item-body">
                   <h3>{coupon.title}</h3>
                   {coupon.description && <p>{coupon.description}</p>}
+                  {(coupon.valid_from || coupon.valid_until) && (
+                    <small className="coupon-item-remaining">
+                      {coupon.valid_from ?? '—'} → {coupon.valid_until ?? '∞'}
+                    </small>
+                  )}
                 </div>
                 <div className="coupon-item-foot">
                   {coupon.remaining_claims !== null && (
@@ -1471,11 +1491,11 @@ function CouponPopup({ open, t, coupons, loading, claimingId, claimedCoupon, onC
                     <button
                       type="button"
                       className="button button-dark button-mini"
-                      disabled={isClaiming || soldOut}
+                      disabled={disabled}
                       onClick={() => onClaim(coupon)}
                     >
                       {isClaiming ? <LoaderCircle size={14} className="spin" /> : <Sparkles size={14} />}
-                      {soldOut ? t.couponSoldOut : t.couponClaimCta}
+                      {unavailable ? (notStarted ? t.couponNotStarted : t.couponExpired) : soldOut ? t.couponSoldOut : t.couponClaimCta}
                     </button>
                   )}
                 </div>
@@ -2270,8 +2290,8 @@ function CouponsTab({ t }: { t: any }) {
         </div>
         <input value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} placeholder="Description (optional)" style={{ marginBottom: 10 }} />
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10, marginBottom: 10 }}>
-          <input type="date" value={form.valid_from} onChange={e => setForm({ ...form, valid_from: e.target.value })} />
-          <input type="date" value={form.valid_until} onChange={e => setForm({ ...form, valid_until: e.target.value })} />
+          <input type="date" value={form.valid_from} onChange={e => setForm({ ...form, valid_from: e.target.value })} placeholder="Valid from" />
+          <input type="date" value={form.valid_until} onChange={e => setForm({ ...form, valid_until: e.target.value })} placeholder="Valid until" />
           <input type="number" min="0" value={form.max_claims} onChange={e => setForm({ ...form, max_claims: e.target.value })} placeholder="Max claims" />
           <input type="number" value={form.sort_order} onChange={e => setForm({ ...form, sort_order: e.target.value })} placeholder="Sort order" />
         </div>
