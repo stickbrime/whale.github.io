@@ -5,10 +5,13 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 echo "==> 1/5 检查支付配置 (.env)"
+touch .env
 if ! grep -q '^YUNGOUOS_WX_KEY=.\+' .env 2>/dev/null; then
   read -rsp "微信支付商户号 mch_id: " MCH; echo
   read -rsp "商户密钥 key: " KEY; echo
-  printf '\nYUNGOUOS_WX_MCH_ID=%s\nYUNGOUOS_WX_KEY=%s\nYUNGOUOS_NOTIFY_URL=https://whalecoffeeshop.cloud/api/v1/payments/wechat/notify\n' "$MCH" "$KEY" >> .env
+  # Drop empty or duplicated entries so python-dotenv reads the value we append.
+  sed -i '/^YUNGOUOS_WX_MCH_ID=/d;/^YUNGOUOS_WX_KEY=/d;/^YUNGOUOS_NOTIFY_URL=/d' .env
+  printf 'YUNGOUOS_WX_MCH_ID=%s\nYUNGOUOS_WX_KEY=%s\nYUNGOUOS_NOTIFY_URL=https://whalecoffeeshop.cloud/api/v1/payments/wechat/notify\n' "$MCH" "$KEY" >> .env
   unset MCH KEY
   chmod 600 .env
 fi
