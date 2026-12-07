@@ -493,10 +493,6 @@ function CheckoutPage({ t, cart, clearCart, customerId, setCustomerId, auth, cla
   const [mode, setMode] = useState<'existing' | 'new'>(auth?.authenticated ? 'existing' : 'new')
   const [selectedCustomer, setSelectedCustomer] = useState<number | null>(auth?.customer?.customer_id ?? customerId)
   const [form, setForm] = useState({ email: '', password: '' })
-  const [skipAutofill] = useState(() => sessionStorage.getItem('whale-clear-checkout') === '1')
-  useEffect(() => {
-    if (skipAutofill) sessionStorage.removeItem('whale-clear-checkout')
-  }, [skipAutofill])
   const [pickup, setPickup] = useState('10:30')
   const [payment, setPayment] = useState<'paid' | 'pending'>('paid')
   const [paymentMethod, setPaymentMethod] = useState<BackendPayMethod>('cash')
@@ -568,9 +564,6 @@ function CheckoutPage({ t, cart, clearCart, customerId, setCustomerId, auth, cla
       localStorage.setItem('whale-tab-terms', JSON.stringify(terms))
     }
     clearCart(); setConfirmed(order)
-    // Payment is already complete for cash/balance orders: start the next
-    // checkout with empty credentials and skip browser autofill once.
-    sessionStorage.setItem('whale-clear-checkout', '1')
   }
 
   const submit = async (event: FormEvent) => {
@@ -643,7 +636,7 @@ function CheckoutPage({ t, cart, clearCart, customerId, setCustomerId, auth, cla
       <div className="checkout-main">
         <section className="form-card"><div className="numbered-title"><span>01</span><div><h2>{t.identity}</h2><p>{t.existing} / {t.newCustomer}</p></div></div>
           {auth?.authenticated ? <div className="signed-checkout-note"><ShieldCheck />{t.useAccount}</div> : <div className="segmented"><button type="button" className="active">{t.newCustomer}</button></div>}
-          {mode === 'existing' ? <div className="customer-select-list">{customers.map(customer => <label className={selectedCustomer === customer.customer_id ? 'customer-option selected' : 'customer-option'} key={customer.customer_id}><input type="radio" name="customer" checked={selectedCustomer === customer.customer_id} onChange={() => setSelectedCustomer(customer.customer_id)} /><span className="avatar">{customer.first_name[0]}{customer.last_name[0]}</span><span><strong>{customer.first_name} {customer.last_name}</strong><small>{customer.email}</small></span><Check size={17} /></label>)}{customers.length === 0 && <p className="muted">{t.noAccount}</p>}</div> : <div className="form-grid"><Field label={t.email} value={form.email} onChange={value => setForm({ ...form, email: value })} type="email" name="email" autoComplete={skipAutofill ? 'off' : 'email'} required /><Field label={t.staffLoginPassword} value={form.password} onChange={value => setForm({ ...form, password: value })} type="password" name="password" autoComplete={skipAutofill ? 'new-password' : 'current-password'} required /></div>}
+          {mode === 'existing' ? <div className="customer-select-list">{customers.map(customer => <label className={selectedCustomer === customer.customer_id ? 'customer-option selected' : 'customer-option'} key={customer.customer_id}><input type="radio" name="customer" checked={selectedCustomer === customer.customer_id} onChange={() => setSelectedCustomer(customer.customer_id)} /><span className="avatar">{customer.first_name[0]}{customer.last_name[0]}</span><span><strong>{customer.first_name} {customer.last_name}</strong><small>{customer.email}</small></span><Check size={17} /></label>)}{customers.length === 0 && <p className="muted">{t.noAccount}</p>}</div> : <div className="form-grid"><Field label={t.email} value={form.email} onChange={value => setForm({ ...form, email: value })} type="email" name="email" autoComplete="off" lockUntilFocus required /><Field label={t.staffLoginPassword} value={form.password} onChange={value => setForm({ ...form, password: value })} type="password" name="password" autoComplete="current-password" lockUntilFocus required /></div>}
         </section>
         <section className="form-card"><div className="numbered-title"><span>02</span><div><h2>{t.pickup}</h2><p>{t.collectionTime}</p></div></div><label className="time-field"><Clock3 /><input type="time" value={pickup} onChange={e => setPickup(e.target.value)} required /></label></section>
         <section className="form-card"><div className="numbered-title"><span>03</span><div><h2>{t.payment}</h2><p>{t.checkoutSub}</p></div></div>
@@ -1569,9 +1562,6 @@ function PaymentPage({ t }: { t: any }) {
   // Redirect to the account page once payment is confirmed.
   useEffect(() => {
     if (!paid) return
-    // Next time the customer opens checkout, start blank and skip the browser
-    // password autofill once, so the previous e-mail/password is not reused.
-    sessionStorage.setItem('whale-clear-checkout', '1')
     const id = window.setTimeout(() => navigate('/account'), 1800)
     return () => window.clearTimeout(id)
   }, [paid, navigate])
@@ -2083,7 +2073,7 @@ function Navigate({ to, replace = false }: { to: string; replace?: boolean }) {
   return null
 }
 function PageTitle({ eyebrow, title, subtitle }: { eyebrow: string; title: string; subtitle: string }) { return <div className="page-title"><span className="eyebrow">{eyebrow}</span><h1>{title}</h1><p>{subtitle}</p></div> }
-function Field({ label, value, onChange, type = 'text', required = false, name, autoComplete }: { label: string; value: string; onChange: (value: string) => void; type?: string; required?: boolean; name?: string; autoComplete?: string }) { return <label className="field"><span>{label}</span><input type={type} name={name} autoComplete={autoComplete} value={value} onChange={e => onChange(e.target.value)} required={required} /></label> }
+function Field({ label, value, onChange, type = 'text', required = false, name, autoComplete, lockUntilFocus = false }: { label: string; value: string; onChange: (value: string) => void; type?: string; required?: boolean; name?: string; autoComplete?: string; lockUntilFocus?: boolean }) { const [locked, setLocked] = useState(lockUntilFocus); return <label className="field"><span>{label}</span><input type={type} name={name} autoComplete={autoComplete} value={value} onChange={e => onChange(e.target.value)} required={required} readOnly={locked} onFocus={() => { if (locked) setLocked(false) }} /></label> }
 function LoadingBlock({ text = 'Brewing…' }: { text?: string }) { return <div className="loading-block"><LoaderCircle className="spin" /><span>{text}</span></div> }
 function ErrorBlock({ text, retry, t }: { text: string; retry: () => void; t: any }) { return <div className="empty-state compact"><Coffee /><h3>{t.apiOffline}</h3><p>{text}</p><button className="button button-dark" onClick={retry}>{t.retry}</button></div> }
 function Value({ icon, title, text }: { icon: React.ReactNode; title: string; text: string }) { return <div className="value"><span>{icon}</span><div><h3>{title}</h3><p>{text}</p></div></div> }
