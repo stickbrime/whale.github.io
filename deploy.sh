@@ -32,7 +32,11 @@ fi
 
 echo "==> 5/5 重载 nginx"
 if command -v nginx >/dev/null 2>&1; then
-  nginx -t && nginx -s reload
+  if [ "$(id -u)" -eq 0 ]; then
+    nginx -t && nginx -s reload
+  else
+    sudo nginx -t && sudo nginx -s reload
+  fi
 fi
 
 sleep 2
