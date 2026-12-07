@@ -455,6 +455,7 @@ footer { padding: 34px 0; color: rgba(255,255,255,.6); background: #18251f; }.fo
 .coupon-item-body h3{margin:0;font-size:12px;font-weight:700}
 .coupon-item-body p{margin:4px 0 0;color:var(--muted);font-size:10px;line-height:1.5}
 .coupon-item-foot{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.coupon-item-foot > .button, .coupon-item-foot > .coupon-item-claimed-badge{margin-left:auto}
 .coupon-item-remaining{color:var(--muted);font-size:9px}
 .coupon-item-claimed-badge{display:inline-flex;align-items:center;gap:5px;color:var(--forest);font-size:9px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
 .coupon-actions{display:flex;justify-content:center;padding-top:6px;border-top:1px solid var(--line)}
