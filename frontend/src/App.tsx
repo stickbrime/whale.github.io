@@ -233,7 +233,7 @@ function App() {
   const page = path === '/shop'
     ? <ShopPage t={t} addToCart={addToCart} locked={locked} cart={cart} coupon={claimedCoupon} onRemoveCoupon={removeCoupon} />
     : path === '/cart'
-    ? <CartPage t={t} cart={cart} setCart={setCart} />
+    ? <CartPage t={t} cart={cart} setCart={setCart} coupon={claimedCoupon} />
     : path === '/settle'
     ? <SettlePage t={t} customer={auth?.customer ?? null} customerId={customerId} auth={auth} refreshAuth={refreshAuth} />
     : path === '/checkout'
@@ -469,8 +469,12 @@ function ShopPage({ t, addToCart, locked, cart, coupon, onRemoveCoupon }: { t: a
   </div></section>
 }
 
-function CartPage({ t, cart, setCart }: { t: any; cart: CartItem[]; setCart: (value: CartItem[] | ((current: CartItem[]) => CartItem[])) => void }) {
+function CartPage({ t, cart, setCart, coupon }: { t: any; cart: CartItem[]; setCart: (value: CartItem[] | ((current: CartItem[]) => CartItem[])) => void; coupon: ClaimedCoupon | null }) {
   const subtotal = cart.reduce((sum, item) => sum + Number(item.price) * item.quantity, 0)
+  const discountPercent = coupon?.discount_percent ?? 0
+  const total = discountPercent > 0
+    ? Math.floor(subtotal * (1 - discountPercent / 100) * 100) / 100
+    : subtotal
   const updateQuantity = (key: string, delta: number) => setCart(current => current.map(item => lineKey(item) === key ? { ...item, quantity: Math.max(0, Math.min(item.stock_quantity, item.quantity + delta)) } : item).filter(item => item.quantity > 0))
   const customize = (key: string, value: string) => setCart(current => current.map(item => lineKey(item) === key ? { ...item, customization: value } : item))
   const removeLine = (key: string) => setCart(current => current.filter(x => lineKey(x) !== key))
@@ -489,7 +493,7 @@ function CartPage({ t, cart, setCart }: { t: any; cart: CartItem[]; setCart: (va
             </div>
           </article>)}
         </div>
-        <aside className="order-summary"><span className="eyebrow">{t.currentOrder}</span><h2>{t.total}</h2><div className="summary-line"><span>{t.subtotal}</span><span>¥{subtotal.toFixed(2)}</span></div><div className="summary-line"><span>{t.service}</span><span>—</span></div><div className="summary-total"><span>{t.total}</span><strong>¥{subtotal.toFixed(2)}</strong></div><Link className="button button-dark full" to="/checkout">{t.continueCheckout}<ArrowRight size={17} /></Link><Link className="continue-link" to="/"><ArrowLeft size={14} />{t.editOrder}</Link><button type="button" className="text-button danger" onClick={() => { if (window.confirm(t.clearCartConfirm)) setCart([]) }}><Trash2 size={14} />{t.clearCart}</button></aside>
+        <aside className="order-summary"><span className="eyebrow">{t.currentOrder}</span><h2>{t.total}</h2><div className="summary-line"><span>{t.subtotal}</span><span>¥{subtotal.toFixed(2)}</span></div><div className="summary-line"><span>{t.service}</span><span>—</span></div>{coupon && <div className="summary-line discount"><span>{coupon.code} · {Number(coupon.discount_percent)}%</span><span>−¥{(subtotal - total).toFixed(2)}</span></div>}<div className="summary-total"><span>{t.total}</span><strong>{coupon && <span className="summary-original">¥{subtotal.toFixed(2)}</span>}¥{total.toFixed(2)}</strong></div><Link className="button button-dark full" to="/checkout">{t.continueCheckout}<ArrowRight size={17} /></Link><Link className="continue-link" to="/"><ArrowLeft size={14} />{t.editOrder}</Link><button type="button" className="text-button danger" onClick={() => { if (window.confirm(t.clearCartConfirm)) setCart([]) }}><Trash2 size={14} />{t.clearCart}</button></aside>
       </div>
     )}
   </div></section>
