@@ -67,7 +67,8 @@ def staff_orders(
     customer: Optional[models.Customer] = Depends(require_permission("orders.view")),
     db: Session = Depends(get_db),
 ):
-    query = select(models.Order)
+    # Cancelled orders never need barista attention, so keep them out of the queue.
+    query = select(models.Order).where(models.Order.payment_status != "cancelled")
     if fulfillment_status:
         query = query.where(models.Order.fulfillment_status == fulfillment_status)
     if payment_status is not None:
